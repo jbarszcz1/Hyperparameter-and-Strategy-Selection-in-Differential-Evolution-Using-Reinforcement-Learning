@@ -8,26 +8,26 @@ class DE:
         """CR - crossover probability
         F - differential weight
         mi - population size"""
+        self.t_max = 100000
         self.CR = 0.5
         self.F = 0.8
         self.mi = 100
+        self.alfa = 0.1
         self.D = dimensionality
-        self.current_mutation_strtegy = "rand1"
+        self.current_mutation_strategy = "rand1"
         self.fitness_func = fitness_function
 
     def evaluate(self, x):
         """
-        Zwraca ocenę osobnika przy użyciu funkcji z benchmarku CEC2017.
-        Wartość ta jest różnicą między uzyskanym wynikiem a teoretycznym optimum.
+        Returns the individual's score using a function from the CEC2017 benchmark.
         """
         # Benchmark CEC2017 w Pythonie zazwyczaj przyjmuje macierz (N, D)
         # Jeśli x jest pojedynczym osobnikiem (1, D), wynik będzie skalarem lub tablicą 1-elementową
-        if x.ndim == 1:
-            x = x.reshape(1, -1)
-        return self.fitness_function(x)
+
+        return self.fitness_func(x.flatten())
 
     def get_mutation_strategies(self):
-        """Słownik strategii mutacji dla łatwego przełączania."""
+        """Dictionary of mutation strategies"""
         return {
             "rand1": self._mutation_rand1,
             "current_to_best": self._mutation_current_to_best,
@@ -36,70 +36,108 @@ class DE:
         }
 
     def _get_indices(self, exclude_idx, n):
-        """Pomocnicza funkcja do losowania unikalnych indeksów."""
+        """Helper function for generating unique indexes"""
         available = [idx for idx in range(self.mi) if idx != exclude_idx]
         return np.random.choice(available, n, replace=False)
 
-    def _mutation_rand1(self, Pt, i, best_idx):
+    def _mutation_rand1(self, P, i, best_idx):
         r1, r2, r3 = self._get_indices(i, 3)
-        return Pt[r1] + self.F * (Pt[r2] - Pt[r3])
+        return self.P[r1] + self.F * (self.P[r2] - self.P[r3])
 
-    def _mutation_current_to_best(self, Pt, i, best_idx):
+    def _mutation_current_to_best(self, P, i, best_idx):
         r1, r2 = self._get_indices(i, 2)
-        return Pt[i] + self.F * (Pt[best_idx] - Pt[i]) + self.F * (Pt[r1] - Pt[r2])
+        return self.P[i] + self.F * (self.P[best_idx] - self.P[i]) + self.F * (self.P[r1] - self.P[r2])
 
-    def _mutation_best_jitter(self, Pt, i, best_idx):
-        Fj = self.F + 0.0001 * np.random.unifrom(0, 1)
+    def _mutation_best_jitter(self, P, i, best_idx):
+        Fj = self.F + 0.0001 * np.random.uniform(0, 1)
         r1, r2 = self._get_indices(i, 2)
-        return Pt[best_idx] + Fj * (Pt[r1] - Pt[r2])
+        return self.P[best_idx] + Fj * (self.P[r1] - self.P[r2])
 
-    def _mutation_current_to_p_best(self, Pt, i, best_idx):
-        """Bazą jest osobnik i-ty, przesuwany w stronę losowo wybranego osobnika spośród ⌊p · μ⌋ 
-        najlepszych w populacji, gdzie p ∈ (0, 1]"""
+    def _mutation_current_to_p_best(self, P, i, best_idx):
+        """The starting point is the i-th individual, which is moved toward a randomly selected individual from among the ⌊p · μ⌋ 
+        best in the population, where p ∈ (0, 1]"""
         p = 0.1
-        top_indices = np.argsort([ind.fitness for ind in Pt])[
+        top_indices = np.argsort(self.fitness_values)[
             :max(1, int(p * self.mi))]
         p_best_idx = np.random.choice(top_indices)
         r1, r2 = self._get_indices(i, 2)
-        return Pt[i] + self.F * (Pt[p_best_idx] - Pt[i]) + self.F * (Pt[r1] - Pt[r2])
+        return self.P[i] + self.F * (self.P[p_best_idx] - self.P[i]) + self.F * (self.P[r1] - self.P[r2])
 
     def initialize_p0(self):
         UPPER_BOUND = 100
-        DIMENSIONALITY = 10
         self.P = np.random.uniform(-UPPER_BOUND,
-                                   UPPER_BOUND, size=(self.mi, DIMENSIONALITY))
+                                   UPPER_BOUND, size=(self.mi, self.D))
         self.fitness_values = np.array([self.evaluate(ind) for ind in self.P])
+        return self.P
 
     def crossover_binomial(self, mutant, target):
         cross_points = np.random.rand(len(target)) < self.CR
         return np.where(cross_points, mutant, target)
 
-    def findBest(self, P, o):
+    def findBest(self):
         """Return best individual."""
-        best_idx = np.argmin(o)
-        return P[best_idx], o[best_idx], best_idx
+        best_idx = np.argmin(self.fitness_values)
+        return self.P[best_idx], self.fitness_values[best_idx], best_idx
+
+    def categorise_diversity(self, d):
+        if d < 10:
+            return 0
+        elif d < 100:
+            return 1
+        else:
+            return 2
+
+    def categorise_success(self, s):
+        if s < 0.05:
+            return 0
+        elif s < 0.2:
+            return 1
+        else:
+            return 2
+
+    def calculate_diveristy(self, P):
+        '''Calculating diversity of population'''
+        centroid = np.mean(P, axis=0)
+        dists = np.linalg.norm(P - centroid, axis=1)
+        return np.mean(dists)
 
     def solve(self, *args, **kwargs):
         """Run the main loop of the evolution algorithm."""
-        p0 = self.initialize_p0(self.mi)
+        self.P = self.initialize_p0()
         t = 0
-        o = self.evaluate(p0)
-        Pt = p0
-
+        replacements = 0
+        diversity = self.calculate_diveristy(self.P)
         strategies = self.get_mutation_strategies()
-        while t < self.t_max:
-            for i in range(len(Pt)):
-                o = self.evaluate(Pt)
-                mutant = strategies[self.current_mutation_strtegy](
-                    Pt, i, self.findBest(Pt, o))
 
-                new_agent = self.crossover_binomial(mutant, Pt[i])
+        while t < self.t_max:
+            _, _, best_idx = self.findBest()
+            for i in range(len(self.P)):
+                strat_func = strategies[self.current_mutation_strategy]
+                mutant = strat_func(self.P, i, best_idx)
+
+                new_agent = self.crossover_binomial(mutant, self.P[i])
                 o_new_agent = self.evaluate(new_agent)
-                o_current_agent = self.evaluate(Pt[i])
+                o_current_agent = self.fitness_values[i]
+
                 if o_new_agent <= o_current_agent:
-                    Pt[i] = new_agent
+                    self.P[i] = new_agent
+                    self.fitness_values[i] = o_new_agent
+                    replacements += 1
+
                 t += 1
-                if t % 100 == 0:
-                    print(t)
-        agent_best, o_best, i_best = self.findBest(Pt, o)
+
+                if t % (20 * self.mi) == 0:
+                    old_diversity = diversity
+                    diversity = self.calculate_diveristy(self.P)
+                    print(f"Diversity: {diversity}")
+                    success_rate = replacements / (20 * self.mi)
+                    state = (self.categorise_success(success_rate),
+                             self.categorise_diversity(diversity))
+                    reward = success_rate + self.alfa * \
+                        np.abs(old_diversity - diversity)
+                    # self.F, self.current_mutation_strategy = updateQTable(state, reward)
+
+                    replacements = 0
+
+        agent_best, o_best, _ = self.findBest()
         return agent_best, o_best
