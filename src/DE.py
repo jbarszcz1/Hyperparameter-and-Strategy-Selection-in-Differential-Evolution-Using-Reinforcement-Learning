@@ -54,7 +54,7 @@ class DE:
         return self.P[best_idx] + Fj * (self.P[r1] - self.P[r2])
 
     def _mutation_current_to_p_best(self, P, i, best_idx):
-        """The starting point is the i-th individual, which is moved toward a randomly selected individual from among the ⌊p · μ⌋ 
+        """The starting point is the i-th individual, which is moved toward a randomly selected individual from among the ⌊p · μ⌋
         best in the population, where p ∈ (0, 1]"""
         p = 0.1
         top_indices = np.argsort(self.fitness_values)[
@@ -101,14 +101,16 @@ class DE:
         dists = np.linalg.norm(P - centroid, axis=1)
         return np.mean(dists)
 
-    def solve(self, *args, **kwargs):
+    def solve(self, agent, training=True):
         """Run the main loop of the evolution algorithm."""
         self.P = self.initialize_p0()
         t = 0
         replacements = 0
         diversity = self.calculate_diveristy(self.P)
         strategies = self.get_mutation_strategies()
-
+        current_state = agent.get_state(diversity, 0)
+        current_action = agent.choose_action(current_state)
+        self.current_mutation_strategy, self.F = current_action
         while t < self.t_max:
             _, _, best_idx = self.findBest()
             for i in range(len(self.P)):
@@ -129,14 +131,18 @@ class DE:
                 if t % (20 * self.mi) == 0:
                     old_diversity = diversity
                     diversity = self.calculate_diveristy(self.P)
-                    print(f"Diversity: {diversity}")
+                    # if t % (200 * self.mi) == 0:
+                    #     print(f"Diversity: {diversity}")
                     success_rate = replacements / (20 * self.mi)
-                    state = (self.categorise_success(success_rate),
-                             self.categorise_diversity(diversity))
                     reward = success_rate + self.alfa * \
                         np.abs(old_diversity - diversity)
-                    # self.F, self.current_mutation_strategy = updateQTable(state, reward)
-
+                    new_state = agent.get_state(diversity, success_rate)
+                    if training is True:
+                        agent.update(current_state, current_action, reward, new_state)
+                    current_action = agent.choose_action(new_state)
+                    self.current_mutation_strategy, self.F = current_action
+                    current_state = new_state
+                    # FIX replacements nie bylo zerowane:
                     replacements = 0
 
         agent_best, o_best, _ = self.findBest()

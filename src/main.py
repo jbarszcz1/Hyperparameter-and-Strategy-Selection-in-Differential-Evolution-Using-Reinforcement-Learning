@@ -3,11 +3,11 @@ import os
 import numpy as np
 import pandas as pd
 from DE import DE
+from RL import QLearningAgent
 import matplotlib.pyplot as plt
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from cec2017.functions import f1, f4, f7, f11, f15, f21, f3, f10, f17, f29
-
 
 train_dataset = [f1, f4, f7, f11, f15, f21]
 
@@ -26,26 +26,39 @@ theoretical_optima = {
     "f29": 2900.0
 }
 
-def main():
-    summary_results = []
 
-    for func in train_dataset:
-        func_name = func.__name__ 
+def plot_cumulative_rewards(cumulative_rewards, path='data/cumulative_rewards.png'):
+    plt.figure(figsize=(8, 5))
+    plt.plot(range(1, len(cumulative_rewards) + 1), cumulative_rewards, marker='o')
+    plt.title('Nagroda skumulowana per epoka')
+    plt.xlabel('Epoka')
+    plt.ylabel('Suma nagród')
+    plt.grid(True)
+    plt.tight_layout()
+    plt.savefig(path)
+    plt.close()
+
+
+def test(agent, test_dataset, theoretical_optima):
+    summary_results = []
+    agent.draw_Qtable_values()
+    for func in test_dataset:
+        func_name = func.__name__
         optimum = theoretical_optima[func_name]
-        
+
         print(f"Start of optimisation of {func_name} (Optimum: {optimum}) ---")
-        
+
         solver = DE(fitness_function=func, dimensionality=10)
-        
+
         errors_for_func = []
         for run in range(25):
-            best_agent, best_fitness = solver.solve()
-            
+            best_agent, best_fitness = solver.solve(agent, training=False)
+
             # calculation of the final error
             error_e = best_fitness - optimum
             errors_for_func.append(error_e)
-            
-            print(f"Run {run+1}: E = {error_e:.6e}")
+
+            # print(f"Run {run+1}: E = {error_e:.6e}")
 
         stats = {
             "Function": func_name,
@@ -64,10 +77,81 @@ def main():
         plt.title(f"Distribution of error E for {func_name} (25 runs)")
         plt.ylabel("Error E")
         plt.savefig(f"data/{func_name}.png")
-        plt.close() 
+        plt.close()
+
+        agent.draw_Qtable(path=f"data/qtable.png")
 
     df = pd.DataFrame(summary_results)
-    df.to_csv('data/summary_metrics.csv', index=False)
+    df.to_csv(f'data/summary_metrics.csv', index=False)
+    np.savetxt('data/Qtable.csv', agent.Q_table.flatten(), delimiter=',')
+
+
+def train(agent, train_dataset, theoretical_optima, epochs):
+    cumulative_rewards = []
+    summary_results = []
+    for epoch_number in range(epochs):
+        agent.cumulative_reward = 0
+        agent.epsilon = 0.4
+        # agent.epsilon = max(0.1, 0.4 * (0.9 ** epoch_number))
+        print(f'Epoch {epoch_number}, epsilon = {agent.epsilon} ')
+        for func in train_dataset:
+            func_name = func.__name__
+            optimum = theoretical_optima[func_name]
+
+            print(f"Start of optimisation of {func_name} (Optimum: {optimum}) ---")
+
+            solver = DE(fitness_function=func, dimensionality=10)
+
+            errors_for_func = []
+            for run in range(25):
+                best_agent, best_fitness = solver.solve(agent, training=True)
+
+                # calculation of the final error
+                error_e = best_fitness - optimum
+                errors_for_func.append(error_e)
+
+                print(f"Run {run+1}: E = {error_e:.6e}")
+
+            stats = {
+                "Function": func_name,
+                "Mean": np.mean(errors_for_func),
+                "Median": np.median(errors_for_func),
+                "Std": np.std(errors_for_func),
+                "Min_error": np.min(errors_for_func),
+                "Max_error": np.max(errors_for_func)
+            }
+            summary_results.append(stats)
+
+            print(f"Results for {func_name}: Mean = {stats['Median']:.2e}, Std = {stats['Std']:.2e}")
+
+            plt.figure(figsize=(8, 5))
+            plt.boxplot(errors_for_func)
+            plt.title(f"Distribution of error E for {func_name} (25 runs)")
+            plt.ylabel("Error E")
+            plt.savefig(f"data/{func_name}.png")
+            plt.close()
+
+            agent.draw_Qtable(path=f"data/qtable_{epoch_number}.png")
+            agent.draw_Qtable_values(path=f"data/qtable_values_{epoch_number}.png")
+
+        df = pd.DataFrame(summary_results)
+        df.to_csv(f'data/summary_metrics.csv', index=False)
+        np.savetxt('data/Qtable.csv', agent.Q_table.flatten(), delimiter=',')
+        cumulative_rewards.append(agent.cumulative_reward)
+    plot_cumulative_rewards(cumulative_rewards=cumulative_rewards)
+
+
+def main():
+    strategies = ["rand1", "current_to_best", "best_jitter", "current_to_p_best"]
+    F_values = [0.4, 0.6, 0.8, 1.0]
+    actions = [(s, f) for s in strategies for f in F_values]
+    agent = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0.4, actions=actions)
+    train(agent, train_dataset, theoretical_optima, epochs=3)
+    # agent2 = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0, actions=actions)
+    # agent2.load()
+    # test(agent2, test_dataset, theoretical_optima)
+
+
 
 if __name__ == "__main__":
     main()
