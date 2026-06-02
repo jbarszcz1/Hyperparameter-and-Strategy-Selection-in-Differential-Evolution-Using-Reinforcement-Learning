@@ -1,5 +1,17 @@
 import numpy as np
 
+class ClassicalDEAgent:
+    """Fake agent for classic DE"""
+    def get_state(self, diversity, success_rate):
+        return (0, 0)
+        
+    def choose_action(self, state):
+
+        return ("rand1", 0.8) 
+        
+    def update(self, state, action, reward, next_state):
+        pass 
+
 
 class DE:
     """Differential Evolution algorithm implementation."""
@@ -111,8 +123,16 @@ class DE:
         current_state = agent.get_state(diversity, 0)
         current_action = agent.choose_action(current_state)
         self.current_mutation_strategy, self.F = current_action
+
+        convergence_history = []
+
         while t < self.t_max:
             _, _, best_idx = self.findBest()
+
+            if t % 1000 == 0:
+                _, best_fitness_now, _ = self.findBest()
+                convergence_history.append(best_fitness_now)
+            
             for i in range(len(self.P)):
                 strat_func = strategies[self.current_mutation_strategy]
                 mutant = strat_func(self.P, i, best_idx)
@@ -146,4 +166,4 @@ class DE:
                     replacements = 0
 
         agent_best, o_best, _ = self.findBest()
-        return agent_best, o_best
+        return agent_best, o_best, convergence_history
