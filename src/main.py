@@ -5,6 +5,8 @@ import pandas as pd
 from DE import DE
 from RL import QLearningAgent
 import matplotlib.pyplot as plt
+import multiprocessing as mp
+from functools import partial
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from cec2017.functions import f1, f4, f7, f11, f15, f21, f3, f10, f17, f29
@@ -26,6 +28,9 @@ theoretical_optima = {
     "f29": 2900.0
 }
 
+def run_single_optimization(run_idx, solver, agent, training):
+    best_agent, best_fitness = solver.solve(agent, training=training)
+    return best_fitness
 
 def plot_cumulative_rewards(cumulative_rewards, path='data/cumulative_rewards.png'):
     plt.figure(figsize=(8, 5))
@@ -91,8 +96,8 @@ def train(agent, train_dataset, theoretical_optima, epochs):
     summary_results = []
     for epoch_number in range(epochs):
         agent.cumulative_reward = 0
-        agent.epsilon = 0.4
-        # agent.epsilon = max(0.1, 0.4 * (0.9 ** epoch_number))
+        # agent.epsilon = 0.4
+        agent.epsilon = max(0.1, 0.4 * (0.9 ** epoch_number))
         print(f'Epoch {epoch_number}, epsilon = {agent.epsilon} ')
         for func in train_dataset:
             func_name = func.__name__
@@ -146,10 +151,10 @@ def main():
     F_values = [0.4, 0.6, 0.8, 1.0]
     actions = [(s, f) for s in strategies for f in F_values]
     agent = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0.4, actions=actions)
-    train(agent, train_dataset, theoretical_optima, epochs=3)
-    # agent2 = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0, actions=actions)
-    # agent2.load()
-    # test(agent2, test_dataset, theoretical_optima)
+    # train(agent, train_dataset, theoretical_optima, epochs=10)
+    agent2 = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0, actions=actions)
+    agent2.load()
+    test(agent2, test_dataset, theoretical_optima)
 
 
 

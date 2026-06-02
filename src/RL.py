@@ -92,6 +92,6 @@ class QLearningAgent:
         plt.savefig(path)
         plt.close()
 
-    def load(self, path='Qtable.csv'):
+    def load(self, path='data/Qtable.csv'):
         flat = np.loadtxt(path, delimiter=',')
         self.Q_table = flat.reshape(3, 3, 16)
