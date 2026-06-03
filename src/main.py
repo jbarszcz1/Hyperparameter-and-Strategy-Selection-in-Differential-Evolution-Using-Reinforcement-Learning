@@ -93,7 +93,7 @@ def test(agent, test_dataset, theoretical_optima):
 
 
     df = pd.DataFrame(summary_results)
-    df.to_csv(f'data/summary_metrics.csv', index=False)
+    df.to_csv(f'data/summary_metrics_test.csv', index=False)
 
 
 
@@ -211,14 +211,14 @@ def plot_combined_convergence(func_name):
     plt.figure(figsize=(10, 6))
     
     # Linia dla DE + RL
-    plt.plot(fes, rl_de_data, label='Hybryda DE + Q-Learning (Adaptacyjny)', linewidth=2.5)
+    plt.plot(fes, rl_de_data, label='Hybryda DE + Q-Learning ', linewidth=2.5)
     
     # Linia dla Klasycznego DE
     plt.plot(fes, de_data, label='Klasyczne DE (rand/1/bin, F=0.8)', linestyle='--', linewidth=2.5)
 
-    plt.title(f"Krzywa zbieżności algorytmów dla funkcji {func_name}", fontsize=14, fontweight='bold', pad=15)
-    plt.xlabel("Liczba wywołań funkcji celu (FEs)", fontsize=11, labelpad=10)
-    plt.ylabel("Średnia wartość oceny (skala logarytmiczna)", fontsize=11, labelpad=10)
+    plt.title(f"Krzywa zbieżności algorytmów dla funkcji {func_name}", fontsize=14)
+    plt.xlabel("Liczba wywołań funkcji celu (FEs)", fontsize=11)
+    plt.ylabel("Średnia wartość oceny (skala logarytmiczna)", fontsize=11)
     
     plt.yscale('log') 
     
@@ -241,11 +241,11 @@ def main():
     F_values = [0.4, 0.6, 0.8, 1.0]
     actions = [(s, f) for s in strategies for f in F_values]
     agent = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0.4, actions=actions)
-    # train(agent, train_dataset, theoretical_optima, epochs=20)
+    train(agent, train_dataset, theoretical_optima, epochs=20)
     agent2 = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0, actions=actions)
-    # agent2.load()
-    # test(agent2, test_dataset, theoretical_optima) # DE + RL tests
-    # run_classical_de(test_dataset, theoretical_optima) # classical DE tests
+    agent2.load()
+    test(agent2, test_dataset, theoretical_optima) # DE + RL tests
+    run_classical_de(test_dataset, theoretical_optima) # classical DE tests
     plot_history()
 
 
