@@ -28,13 +28,16 @@ theoretical_optima = {
     "f29": 2900.0
 }
 
+
 def run_single_optimization(run_idx, solver, agent, training):
     best_agent, best_fitness = solver.solve(agent, training=training)
     return best_fitness
 
+
 def plot_cumulative_rewards(cumulative_rewards, path='data/cumulative_rewards.png'):
     plt.figure(figsize=(8, 5))
-    plt.plot(range(1, len(cumulative_rewards) + 1), cumulative_rewards, marker='o')
+    plt.plot(range(1, len(cumulative_rewards) + 1),
+             cumulative_rewards, marker='o')
     plt.title('Nagroda skumulowana per epoka')
     plt.xlabel('Epoka')
     plt.ylabel('Suma nagród')
@@ -44,7 +47,7 @@ def plot_cumulative_rewards(cumulative_rewards, path='data/cumulative_rewards.pn
     plt.close()
 
 
-def test(agent, test_dataset, theoretical_optima):
+def test(agent, test_dataset, theoretical_optima, dataset_name):
     summary_results = []
     history_results = []
     agent.draw_Qtable_values()
@@ -59,7 +62,8 @@ def test(agent, test_dataset, theoretical_optima):
         errors_for_func = []
         all_runs_history = []
         for run in range(25):
-            best_agent, best_fitness, history = solver.solve(agent, training=False)
+            best_agent, best_fitness, history = solver.solve(
+                agent, training=False)
 
             # calculation of the final error
             error_e = best_fitness - optimum
@@ -79,22 +83,27 @@ def test(agent, test_dataset, theoretical_optima):
         summary_results.append(stats)
 
         mean_convergence = np.mean(all_runs_history, axis=0)
-        np.savetxt(f'data/convergence_rl_de_{func_name}.csv', mean_convergence, delimiter=',')
+        np.savetxt(
+            f'data/convergence_rl_de_{func_name}_{dataset_name}.csv', mean_convergence, delimiter=',')
 
-        print(f"Results for {func_name}: Mean = {stats['Median']:.2e}, Std = {stats['Std']:.2e}")
+        print(
+            f"Results for {func_name}: Mean = {stats['Median']:.2e}, Std = {stats['Std']:.2e}")
+
+        if dataset_name == "test_dataset":
+            t = "trenujący"
+        else:
+            t = "testujący"
 
         plt.figure(figsize=(8, 5))
         plt.boxplot(errors_for_func)
-        plt.title(f"Distribution of error E for {func_name} (25 runs)")
-        plt.ylabel("Error E")
-        plt.savefig(f"data/{func_name}.png")
+        plt.title(
+            f"Rozkład błędu E dla funkcji {func_name} zbiór {t} (25 uruchomień)")
+        plt.ylabel("Błąd E")
+        plt.savefig(f"data/{func_name}_{dataset_name}.png")
         plt.close()
 
-
-
     df = pd.DataFrame(summary_results)
-    df.to_csv(f'data/summary_metrics_test.csv', index=False)
-
+    df.to_csv(f'data/summary_metrics_test_{dataset_name}.csv', index=False)
 
 
 def train(agent, train_dataset, theoretical_optima, epochs):
@@ -109,13 +118,15 @@ def train(agent, train_dataset, theoretical_optima, epochs):
             func_name = func.__name__
             optimum = theoretical_optima[func_name]
 
-            print(f"Start of optimisation of {func_name} (Optimum: {optimum}) ---")
+            print(
+                f"Start of optimisation of {func_name} (Optimum: {optimum}) ---")
 
             solver = DE(fitness_function=func, dimensionality=10)
 
             errors_for_func = []
             for run in range(25):
-                best_agent, best_fitness, _ = solver.solve(agent, training=True)
+                best_agent, best_fitness, _ = solver.solve(
+                    agent, training=True)
 
                 # calculation of the final error
                 error_e = best_fitness - optimum
@@ -133,7 +144,8 @@ def train(agent, train_dataset, theoretical_optima, epochs):
             }
             summary_results.append(stats)
 
-            print(f"Results for {func_name}: Mean = {stats['Median']:.2e}, Std = {stats['Std']:.2e}")
+            print(
+                f"Results for {func_name}: Mean = {stats['Median']:.2e}, Std = {stats['Std']:.2e}")
 
             plt.figure(figsize=(8, 5))
             plt.boxplot(errors_for_func)
@@ -143,7 +155,8 @@ def train(agent, train_dataset, theoretical_optima, epochs):
             plt.close()
 
             agent.draw_Qtable(path=f"data/qtable_{epoch_number}.png")
-            agent.draw_Qtable_values(path=f"data/qtable_values_{epoch_number}.png")
+            agent.draw_Qtable_values(
+                path=f"data/qtable_values_{epoch_number}.png")
 
         df = pd.DataFrame(summary_results)
         df.to_csv(f'data/summary_metrics.csv', index=False)
@@ -151,16 +164,15 @@ def train(agent, train_dataset, theoretical_optima, epochs):
         cumulative_rewards.append(agent.cumulative_reward)
     plot_cumulative_rewards(cumulative_rewards=cumulative_rewards)
 
-def run_classical_de(dataset, theoretical_optima):
+
+def run_classical_de(dataset, theoretical_optima, dataset_name):
     summary_results = []
     history_results = []
-    dummy_agent = ClassicalDEAgent() 
-    
+    dummy_agent = ClassicalDEAgent()
+
     for func in dataset:
         func_name = func.__name__
         optimum = theoretical_optima[func_name]
-
-        print(f"Start of classical DE optimisation of {func_name} (Optimum: {optimum}) ---")
 
         solver = DE(fitness_function=func, dimensionality=10)
 
@@ -168,7 +180,8 @@ def run_classical_de(dataset, theoretical_optima):
         all_runs_history = []
 
         for run in range(25):
-            best_agent, best_fitness, history = solver.solve(dummy_agent, training=False)
+            best_agent, best_fitness, history = solver.solve(
+                dummy_agent, training=False)
 
             error_e = best_fitness - optimum
             errors_for_func.append(error_e)
@@ -186,68 +199,97 @@ def run_classical_de(dataset, theoretical_optima):
         }
         summary_results.append(stats)
         mean_convergence = np.mean(all_runs_history, axis=0)
-        np.savetxt(f'data/convergence_de_{func_name}.csv', mean_convergence, delimiter=',')
+        np.savetxt(
+            f'data/convergence_de_{func_name}_{dataset_name}.csv', mean_convergence, delimiter=',')
 
+        print(
+            f"Results for {func_name}: Mean = {stats['Median']:.2e}, Std = {stats['Std']:.2e}")
 
-        print(f"Results for {func_name}: Mean = {stats['Median']:.2e}, Std = {stats['Std']:.2e}")
+        if dataset_name == "test_dataset":
+            t = "trenujący"
+        else:
+            t = "testujący"
 
         plt.figure(figsize=(8, 5))
         plt.boxplot(errors_for_func)
-        plt.title(f"Classical DE - Distribution of error E for {func_name} (25 runs)")
-        plt.ylabel("Error E")
-        plt.savefig(f"data/classical_{func_name}.png") 
+        plt.title(
+            f"Klasyczny DE - Rozkład błędu dla funkcji {func_name} zbiór {t} (25 uruchomień)")
+        plt.ylabel("Błąd E")
+        plt.savefig(f"data/classical_{func_name}_{dataset_name}.png")
         plt.close()
 
     df = pd.DataFrame(summary_results)
-    df.to_csv(f'data/classical_summary_metrics.csv', index=False)
+    df.to_csv(
+        f'data/classical_summary_metrics_{dataset_name}.csv', index=False)
 
 
-def plot_combined_convergence(func_name):
-    rl_de_data = np.loadtxt(f'data/convergence_rl_de_{func_name}.csv', delimiter=',')
-    de_data = np.loadtxt(f'data/convergence_de_{func_name}.csv', delimiter=',')
+def plot_combined_convergence(func_name, dataset_name):
+    rl_de_data = np.loadtxt(
+        f'data/convergence_rl_de_{func_name}_{dataset_name}.csv', delimiter=',')
+    de_data = np.loadtxt(
+        f'data/convergence_de_{func_name}_{dataset_name}.csv', delimiter=',')
 
     fes = range(0, 100000, 1000)
 
     plt.figure(figsize=(10, 6))
-    
+
     # Linia dla DE + RL
     plt.plot(fes, rl_de_data, label='Hybryda DE + Q-Learning ', linewidth=2.5)
-    
-    # Linia dla Klasycznego DE
-    plt.plot(fes, de_data, label='Klasyczne DE (rand/1/bin, F=0.8)', linestyle='--', linewidth=2.5)
 
-    plt.title(f"Krzywa zbieżności algorytmów dla funkcji {func_name}", fontsize=14)
+    # Linia dla Klasycznego DE
+    plt.plot(fes, de_data, label='Klasyczne DE (rand/1/bin, F=0.8)',
+             linestyle='--', linewidth=2.5)
+
+    if dataset_name == "test_dataset":
+        t = "testującym"
+    else:
+        t = "trenującym"
+
+    plt.title(
+        f"Krzywa zbieżności algorytmów dla funkcji {func_name} na zbiorze {t}", fontsize=14)
     plt.xlabel("Liczba wywołań funkcji celu (FEs)", fontsize=11)
     plt.ylabel("Średnia wartość oceny (skala logarytmiczna)", fontsize=11)
-    
-    plt.yscale('log') 
-    
+
+    plt.yscale('log')
+
     plt.grid(True, which="both", linestyle=":", alpha=0.6)
     plt.legend(fontsize=11, loc="upper right")
     plt.tight_layout()
 
-    output_path = f"data/comparison_plot_{func_name}.png"
+    output_path = f"data/comparison_plot_{func_name}_{dataset_name}.png"
     plt.savefig(output_path, dpi=300)
     plt.close()
 
-def plot_history():
-    for func in test_dataset:
+
+def plot_history(dataset, dataset_name):
+    for func in dataset:
         func_name = func.__name__
-        plot_combined_convergence(func_name)
+        plot_combined_convergence(func_name, dataset_name)
 
 
 def main():
-    strategies = ["rand1", "current_to_best", "best_jitter", "current_to_p_best"]
+    strategies = ["rand1", "current_to_best",
+                  "best_jitter", "current_to_p_best"]
     F_values = [0.4, 0.6, 0.8, 1.0]
     actions = [(s, f) for s in strategies for f in F_values]
-    agent = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0.4, actions=actions)
-    train(agent, train_dataset, theoretical_optima, epochs=20)
+    # agent = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0.4, actions=actions)
+    # train(agent, train_dataset, theoretical_optima, epochs=20)
+
+    # porównanie DE z QLDE na zbiorze testującym
+    dataset_name = "test_dataset"
     agent2 = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0, actions=actions)
     agent2.load()
-    test(agent2, test_dataset, theoretical_optima) # DE + RL tests
-    run_classical_de(test_dataset, theoretical_optima) # classical DE tests
-    plot_history()
+    test(agent2, test_dataset, theoretical_optima, dataset_name)  # DE + RL tests
+    run_classical_de(test_dataset, theoretical_optima,
+                     dataset_name)  # classical DE tests
+    plot_history(test_dataset, dataset_name)
 
+    # porównanie DE z QLDE na zbiorze trenującym
+    dataset_name = "train_dataset"
+    test(agent2, train_dataset, theoretical_optima, dataset_name)  # DE + RL tests
+    run_classical_de(train_dataset, theoretical_optima,
+                     dataset_name)  # classical DE tests
+    plot_history(train_dataset, dataset_name)
 
 
 if __name__ == "__main__":

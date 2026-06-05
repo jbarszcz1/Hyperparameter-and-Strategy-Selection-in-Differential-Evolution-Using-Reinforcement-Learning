@@ -33,9 +33,6 @@ class DE:
         """
         Returns the individual's score using a function from the CEC2017 benchmark.
         """
-        # Benchmark CEC2017 w Pythonie zazwyczaj przyjmuje macierz (N, D)
-        # Jeśli x jest pojedynczym osobnikiem (1, D), wynik będzie skalarem lub tablicą 1-elementową
-
         return self.fitness_func(x.flatten())
 
     def get_mutation_strategies(self):
@@ -76,6 +73,7 @@ class DE:
         return self.P[i] + self.F * (self.P[p_best_idx] - self.P[i]) + self.F * (self.P[r1] - self.P[r2])
 
     def initialize_p0(self):
+        """Initialize population and evaluate it"""
         UPPER_BOUND = 100
         self.P = np.random.uniform(-UPPER_BOUND,
                                    UPPER_BOUND, size=(self.mi, self.D))
@@ -92,6 +90,7 @@ class DE:
         return self.P[best_idx], self.fitness_values[best_idx], best_idx
 
     def categorise_diversity(self, d):
+        "Map diversity numeric value to category."
         if d < 10:
             return 0
         elif d < 100:
@@ -100,6 +99,7 @@ class DE:
             return 2
 
     def categorise_success(self, s):
+        """Map success numeric value to category."""
         if s < 0.05:
             return 0
         elif s < 0.2:
@@ -151,18 +151,16 @@ class DE:
                 if t % (20 * self.mi) == 0:
                     old_diversity = diversity
                     diversity = self.calculate_diveristy(self.P)
-                    # if t % (200 * self.mi) == 0:
-                    #     print(f"Diversity: {diversity}")
                     success_rate = replacements / (20 * self.mi)
                     reward = success_rate + self.alfa * \
-                        np.abs(old_diversity - diversity)
+                        np.abs(old_diversity - diversity)  # Exploration-exploitation trade-off
                     new_state = agent.get_state(diversity, success_rate)
                     if training is True:
                         agent.update(current_state, current_action, reward, new_state)
                     current_action = agent.choose_action(new_state)
                     self.current_mutation_strategy, self.F = current_action
                     current_state = new_state
-                    # FIX replacements nie bylo zerowane:
+
                     replacements = 0
 
         agent_best, o_best, _ = self.findBest()
