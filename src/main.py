@@ -272,8 +272,8 @@ def main():
                   "best_jitter", "current_to_p_best"]
     F_values = [0.4, 0.6, 0.8, 1.0]
     actions = [(s, f) for s in strategies for f in F_values]
-    # agent = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0.4, actions=actions)
-    # train(agent, train_dataset, theoretical_optima, epochs=20)
+    agent = QLearningAgent(beta=0.1, gamma=0.9, epsilon=0.4, actions=actions)
+    train(agent, train_dataset, theoretical_optima, epochs=30)
 
     # porównanie DE z QLDE na zbiorze testującym
     dataset_name = "test_dataset"
