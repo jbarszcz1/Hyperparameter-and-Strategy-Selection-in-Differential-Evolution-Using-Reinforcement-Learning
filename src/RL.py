@@ -1,3 +1,5 @@
+"""Autorzy: Klaudia Niedziałkowska, Jakub Barszczewski."""
+
 import numpy as np
 import matplotlib.pyplot as plt
 
